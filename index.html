@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rick and Morty Explorer</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0d1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1117; }
+    ::-webkit-scrollbar-thumb { background: #2a9d3a; border-radius: 3px; }
+
+    .header {
+      background: #111827;
+      border-bottom: 1px solid #1f2937;
+      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .logo {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #4ade80;
+      letter-spacing: -0.02em;
+    }
+
+    .logo span { color: #a78bfa; }
+
+    .fav-btn {
+      background: transparent;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      color: #94a3b8;
+      padding: 0.45rem 1rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .fav-btn:hover, .fav-btn.active { border-color: #f59e0b; color: #f59e0b; }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 180px;
+      padding: 0.6rem 1rem;
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 0.5rem;
+      color: #f1f5f9;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: #4ade80; }
+
+    .filter-select {
+      padding: 0.6rem 0.9rem;
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 0.5rem;
+      color: #f1f5f9;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .filter-select:focus { border-color: #4ade80; }
+
+    .main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .info-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 0.85rem;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #4ade80;
+      box-shadow: 0 6px 24px rgba(74,222,128,0.1);
+    }
+
+    .card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body { padding: 0.75rem; }
+
+    .card-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #f1f5f9;
+      margin-bottom: 0.3rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      border-top: 1px solid #1f2937;
+    }
+
+    .species-tag {
+      font-size: 0.72rem;
+      color: #64748b;
+    }
+
+    .heart-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0;
+      line-height: 1;
+      transition: transform 0.15s;
+    }
+
+    .heart-btn:hover { transform: scale(1.3); }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 2.5rem;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      padding: 0.5rem 0.9rem;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .page-btn:hover:not(:disabled) { border-color: #4ade80; color: #4ade80; }
+    .page-btn.current { border-color: #4ade80; color: #4ade80; font-weight: 700; }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .spinner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5rem 0;
+      gap: 1rem;
+      color: #64748b;
+    }
+
+    .spinner-ring {
+      width: 48px;
+      height: 48px;
+      border: 3px solid #1f2937;
+      border-top-color: #4ade80;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: #f87171;
+    }
+
+    .error-box p { margin-top: 0.5rem; color: #64748b; font-size: 0.9rem; }
+
+    .empty-box {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: #64748b;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 1rem;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 1rem 1rem 0 0;
+      display: block;
+    }
+
+    .modal-body { padding: 1.5rem; }
+
+    .modal-name {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #f1f5f9;
+      margin-bottom: 0.25rem;
+    }
+
+    .modal-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin-bottom: 1.25rem;
+    }
+
+    .modal-rows { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .modal-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .modal-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; }
+    .modal-value { font-size: 0.9rem; color: #e2e8f0; }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(0,0,0,0.5);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-wrapper { position: relative; }
+
+    .modal-fav-btn {
+      width: 100%;
+      margin-top: 1.25rem;
+      padding: 0.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid #f59e0b;
+      background: transparent;
+      color: #f59e0b;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .modal-fav-btn.saved { background: #f59e0b22; }
+
+    .fav-section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #f59e0b;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+const API = 'https://rickandmortyapi.com/api/character';
+const FAV_KEY = 'rm_favoritos';
+
+function statusColor(s) {
+  if (s === 'Alive') return '#4ade80';
+  if (s === 'Dead') return '#f87171';
+  return '#94a3b8';
+}
+
+function loadFavs() {
+  try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveFavs(favs) {
+  localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+}
+
+/* ── Spinner ── */
+function Spinner() {
+  return (
+    <div className="spinner">
+      <div className="spinner-ring" />
+      <span>Cargando personajes…</span>
+    </div>
+  );
+}
+
+/* ── Card ── */
+function CharacterCard({ char, onOpen, isFav, onToggleFav }) {
+  return (
+    <div className="card" onClick={() => onOpen(char)}>
+      <img src={char.image} alt={char.name} loading="lazy" />
+      <div className="card-body">
+        <div className="card-name" title={char.name}>{char.name}</div>
+        <div className="card-meta">
+          <span className="status-dot" style={{ background: statusColor(char.status) }} />
+          {char.status}
+        </div>
+      </div>
+      <div className="card-footer">
+        <span className="species-tag">{char.species}</span>
+        <button
+          className="heart-btn"
+          onClick={e => { e.stopPropagation(); onToggleFav(char); }}
+          title={isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+        >
+          {isFav ? '❤️' : '🤍'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── Modal ── */
+function CharacterModal({ char, onClose, isFav, onToggleFav }) {
+  useEffect(() => {
+    function onKey(e) { if (e.key === 'Escape') onClose(); }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-wrapper">
+        <div className="modal" onClick={e => e.stopPropagation()}>
+          <img className="modal-img" src={char.image} alt={char.name} />
+          <div className="modal-body">
+            <div className="modal-name">{char.name}</div>
+            <div className="modal-status">
+              <span className="status-dot" style={{ background: statusColor(char.status) }} />
+              {char.status} — {char.species}
+            </div>
+            <div className="modal-rows">
+              <div className="modal-row">
+                <span className="modal-label">Género</span>
+                <span className="modal-value">{char.gender}</span>
+              </div>
+              <div className="modal-row">
+                <span className="modal-label">Origen</span>
+                <span className="modal-value">{char.origin?.name}</span>
+              </div>
+              <div className="modal-row">
+                <span className="modal-label">Última localización</span>
+                <span className="modal-value">{char.location?.name}</span>
+              </div>
+              <div className="modal-row">
+                <span className="modal-label">Episodios</span>
+                <span className="modal-value">{char.episode?.length} episodios</span>
+              </div>
+            </div>
+            <button
+              className={`modal-fav-btn${isFav ? ' saved' : ''}`}
+              onClick={() => onToggleFav(char)}
+            >
+              {isFav ? '❤️ En favoritos' : '🤍 Añadir a favoritos'}
+            </button>
+          </div>
+        </div>
+        <button className="modal-close" onClick={onClose}>✕</button>
+      </div>
+    </div>
+  );
+}
+
+/* ── App ── */
+function App() {
+  const [chars, setChars]         = useState([]);
+  const [info, setInfo]           = useState({});
+  const [page, setPage]           = useState(1);
+  const [search, setSearch]       = useState('');
+  const [query, setQuery]         = useState('');
+  const [statusFilter, setStatus] = useState('');
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState('');
+  const [selected, setSelected]   = useState(null);
+  const [favs, setFavs]           = useState(loadFavs);
+  const [showFavs, setShowFavs]   = useState(false);
+
+  const fetchChars = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ page });
+      if (query)        params.set('name', query);
+      if (statusFilter) params.set('status', statusFilter);
+      const res  = await fetch(`${API}?${params}`);
+      if (!res.ok) {
+        if (res.status === 404) { setChars([]); setInfo({}); setLoading(false); return; }
+        throw new Error('Error al conectar con la API');
+      }
+      const data = await res.json();
+      setChars(data.results);
+      setInfo(data.info);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, query, statusFilter]);
+
+  useEffect(() => { fetchChars(); }, [fetchChars]);
+
+  function handleSearch(e) {
+    e.preventDefault();
+    setQuery(search);
+    setPage(1);
+  }
+
+  function handleStatusChange(e) {
+    setStatus(e.target.value);
+    setPage(1);
+  }
+
+  function toggleFav(char) {
+    setFavs(prev => {
+      const exists = prev.find(f => f.id === char.id);
+      const next = exists ? prev.filter(f => f.id !== char.id) : [...prev, char];
+      saveFavs(next);
+      return next;
+    });
+  }
+
+  function isFav(char) { return favs.some(f => f.id === char.id); }
+
+  const totalPages = info.pages || 0;
+
+  function pageNumbers() {
+    const delta = 2;
+    const range = [];
+    for (let i = Math.max(1, page - delta); i <= Math.min(totalPages, page + delta); i++) {
+      range.push(i);
+    }
+    return range;
+  }
+
+  return (
+    <>
+      {/* Header */}
+      <header className="header">
+        <div className="header-top">
+          <div className="logo">Rick <span>&</span> Morty Explorer</div>
+          <button
+            className={`fav-btn${showFavs ? ' active' : ''}`}
+            onClick={() => setShowFavs(s => !s)}
+          >
+            ❤️ Favoritos {favs.length > 0 && `(${favs.length})`}
+          </button>
+        </div>
+        {!showFavs && (
+          <form className="controls" onSubmit={handleSearch}>
+            <input
+              className="search-input"
+              type="text"
+              placeholder="Buscar personaje…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            <select className="filter-select" value={statusFilter} onChange={handleStatusChange}>
+              <option value="">Todos los estados</option>
+              <option value="alive">Vivo</option>
+              <option value="dead">Muerto</option>
+              <option value="unknown">Desconocido</option>
+            </select>
+            <button className="page-btn" type="submit">Buscar</button>
+          </form>
+        )}
+      </header>
+
+      <main className="main">
+
+        {/* Favoritos */}
+        {showFavs && (
+          <>
+            <div className="fav-section-title">❤️ Mis favoritos</div>
+            {favs.length === 0 ? (
+              <div className="empty-box">No tienes favoritos todavía.</div>
+            ) : (
+              <div className="grid">
+                {favs.map(char => (
+                  <CharacterCard
+                    key={char.id}
+                    char={char}
+                    onOpen={setSelected}
+                    isFav={isFav(char)}
+                    onToggleFav={toggleFav}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Lista principal */}
+        {!showFavs && (
+          <>
+            {loading && <Spinner />}
+
+            {error && !loading && (
+              <div className="error-box">
+                <div style={{ fontSize: '2rem' }}>⚠️</div>
+                <strong>{error}</strong>
+                <p>Comprueba tu conexión e inténtalo de nuevo.</p>
+              </div>
+            )}
+
+            {!loading && !error && chars.length === 0 && (
+              <div className="empty-box">
+                <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🔍</div>
+                No se encontraron personajes con esos filtros.
+              </div>
+            )}
+
+            {!loading && !error && chars.length > 0 && (
+              <>
+                <div className="info-bar">
+                  <span>{info.count} personajes encontrados</span>
+                  <span>Página {page} de {totalPages}</span>
+                </div>
+
+                <div className="grid">
+                  {chars.map(char => (
+                    <CharacterCard
+                      key={char.id}
+                      char={char}
+                      onOpen={setSelected}
+                      isFav={isFav(char)}
+                      onToggleFav={toggleFav}
+                    />
+                  ))}
+                </div>
+
+                {/* Paginación */}
+                <div className="pagination">
+                  <button className="page-btn" onClick={() => setPage(1)} disabled={page === 1}>««</button>
+                  <button className="page-btn" onClick={() => setPage(p => p - 1)} disabled={page === 1}>‹</button>
+                  {pageNumbers().map(n => (
+                    <button
+                      key={n}
+                      className={`page-btn${n === page ? ' current' : ''}`}
+                      onClick={() => setPage(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  <button className="page-btn" onClick={() => setPage(p => p + 1)} disabled={page === totalPages}>›</button>
+                  <button className="page-btn" onClick={() => setPage(totalPages)} disabled={page === totalPages}>»»</button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Modal */}
+      {selected && (
+        <CharacterModal
+          char={selected}
+          onClose={() => setSelected(null)}
+          isFav={isFav(selected)}
+          onToggleFav={toggleFav}
+        />
+      )}
+    </>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
